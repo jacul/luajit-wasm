@@ -1,6 +1,7 @@
 # luajit-wasm
 
 [![CI](https://github.com/jacul/luajit-wasm/actions/workflows/ci.yml/badge.svg)](https://github.com/jacul/luajit-wasm/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/luajit-wasm)](https://www.npmjs.com/package/luajit-wasm)
 
 `luajit-wasm` compiles LuaJIT 2.1 to WebAssembly (`wasm32`) using a portable C
 interpreter (`src/lj_vm_c.c`) and a minimal patch on top of upstream LuaJIT.
@@ -19,7 +20,16 @@ Workers, and Node.js with results identical to native `luajit -joff`.
   `b82d612fe6d4d9901e63cb9fb9d7ddd201b03180` (`LuaJIT 2.1.1795877850`).
 - **Pinned Emscripten:** `7.0.5`.
 
-## Requirements
+## Install
+
+```bash
+npm install luajit-wasm
+```
+
+Prebuilt WebAssembly artifacts and checksums are also attached to each
+[GitHub Release](https://github.com/jacul/luajit-wasm/releases).
+
+## Requirements (building from source)
 
 - Linux or macOS host with a C compiler (`gcc` or `cc`), `make`, `patch`,
   `gzip`, and `sha256sum`

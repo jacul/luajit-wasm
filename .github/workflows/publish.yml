@@ -1,0 +1,67 @@
+name: Publish to npm
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Git tag or branch to publish (e.g. main or v0.1.0)"
+        required: true
+        default: "main"
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+          ref: ${{ inputs.ref || github.event.release.tag_name }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Ensure npm supports OIDC Trusted Publishing (>= 11.5.1)
+        run: |
+          npm --version
+          node -e '
+            const [maj, min, pat] = require("child_process").execFileSync("npm", ["--version"], { encoding: "utf8" }).trim().split(".").map(Number);
+            if (maj < 11 || (maj === 11 && min < 5) || (maj === 11 && min === 5 && pat < 1)) process.exit(1);
+          ' || npm install -g npm@latest
+          npm --version
+
+      - name: Verify tag matches package.json version
+        env:
+          TAG: ${{ inputs.ref || github.event.release.tag_name }}
+        run: |
+          if [[ "$TAG" == v* ]]; then
+            PKG_VER="$(node -p 'require("./package.json").version')"
+            if [ "$TAG" != "v$PKG_VER" ]; then
+              echo "Tag $TAG does not match package.json version v$PKG_VER" >&2
+              exit 1
+            fi
+          fi
+
+      - name: Install Emscripten 7.0.5
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$HOME/emsdk"
+          "$HOME/emsdk/emsdk" install 7.0.5
+          "$HOME/emsdk/emsdk" activate 7.0.5
+
+      - name: Build, verify checksums, and test
+        run: |
+          bash scripts/build-wasm.sh
+          (cd dist && sha256sum -c ../CHECKSUMS.sha256)
+          node test/test-js-api.mjs
+          node examples/basic.mjs
+
+      - name: Publish to npm with provenance (OIDC Trusted Publishing)
+        run: npm publish --provenance --access public --ignore-scripts
