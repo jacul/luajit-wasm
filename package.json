@@ -1,0 +1,52 @@
+{
+  "name": "luajit-wasm",
+  "version": "0.1.0",
+  "description": "Portable C interpreter for LuaJIT 2.1 compiled to WebAssembly (MIT).",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jacul/luajit-wasm.git"
+  },
+  "homepage": "https://github.com/jacul/luajit-wasm#readme",
+  "bugs": {
+    "url": "https://github.com/jacul/luajit-wasm/issues"
+  },
+  "keywords": [
+    "luajit",
+    "lua",
+    "webassembly",
+    "wasm",
+    "emscripten",
+    "interpreter"
+  ],
+  "main": "./dist/luajit.js",
+  "types": "./dist/luajit.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/luajit.d.ts",
+      "import": "./dist/luajit.js"
+    },
+    "./wasm": "./dist/luajit_wasm.wasm",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist/",
+    "LICENSE",
+    "NOTICE",
+    "CHANGES.md",
+    "CHECKSUMS.sha256",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "bash scripts/build-wasm.sh",
+    "build:cli": "bash scripts/build-wasm.sh --with-cli",
+    "build:native": "bash scripts/build-native.sh",
+    "test:api": "node test/test-js-api.mjs",
+    "prepublishOnly": "bash scripts/build-wasm.sh && (cd dist && sha256sum -c ../CHECKSUMS.sha256) && npm run test:api"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

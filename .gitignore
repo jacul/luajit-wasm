@@ -1,0 +1,8 @@
+build/
+dist/
+*.o
+*.a
+*.so
+*.wasm
+*.js.map
+node_modules/

@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - name: Build native reference and C interpreters
+        run: bash scripts/build-native.sh
+
+      - name: Run extra Lua tests and C hook yield test
+        run: |
+          build/native-gc64/src/luajit test/extra_tests.lua
+          build/native-nogc64/src/luajit test/extra_tests.lua
+          gcc -O2 -Ibuild/native-gc64/src test/test_c_hook_yield.c build/native-gc64/src/libluajit.a -lm -ldl -o build/test_hook_gc64
+          ./build/test_hook_gc64
+          gcc -O2 -Ibuild/native-nogc64/src test/test_c_hook_yield.c build/native-nogc64/src/libluajit.a -lm -ldl -o build/test_hook_nogc64
+          ./build/test_hook_nogc64
+
+      - name: Run LuaJIT-test-cleanup and compare against reference -joff
+        run: |
+          git clone --depth 1 https://github.com/LuaJIT/LuaJIT-test-cleanup.git /tmp/LuaJIT-test-cleanup
+          cd /tmp/LuaJIT-test-cleanup/test
+          "$GITHUB_WORKSPACE/build/ref/src/luajit" -joff test.lua -ffi -jit > /tmp/ref.out || true
+          "$GITHUB_WORKSPACE/build/native-gc64/src/luajit" test.lua > /tmp/gc64.out || true
+          "$GITHUB_WORKSPACE/build/native-nogc64/src/luajit" test.lua > /tmp/nogc64.out || true
+          grep -q 'passed,' /tmp/ref.out
+          diff -u <(grep -E 'passed,.*failed|to run just failing tests:' /tmp/ref.out) \
+                  <(grep -E 'passed,.*failed|to run just failing tests:' /tmp/gc64.out)
+          diff -u <(grep -E 'passed,.*failed|to run just failing tests:' /tmp/ref.out) \
+                  <(grep -E 'passed,.*failed|to run just failing tests:' /tmp/nogc64.out)
+
+  wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Install Emscripten 7.0.5
+        run: |
+          git clone --depth 1 https://github.com/emscripten-core/emsdk.git "$HOME/emsdk"
+          "$HOME/emsdk/emsdk" install 7.0.5
+          "$HOME/emsdk/emsdk" activate 7.0.5
+
+      - name: Build wasm32 library and Node CLI
+        run: bash scripts/build-wasm.sh --with-cli
+
+      - name: Verify reproducible SHA-256 checksums
+        run: (cd dist && sha256sum -c ../CHECKSUMS.sha256)
+
+      - name: Test JS API, example, and extra Lua tests
+        run: |
+          node test/test-js-api.mjs
+          node examples/basic.mjs
+          node build/wasm-cli/luajit.cjs test/extra_tests.lua
+
+      - name: Run LuaJIT-test-cleanup in wasm32 and compare against reference -joff
+        run: |
+          bash scripts/build-native.sh
+          git clone --depth 1 https://github.com/LuaJIT/LuaJIT-test-cleanup.git /tmp/LuaJIT-test-cleanup
+          cd /tmp/LuaJIT-test-cleanup/test
+          "$GITHUB_WORKSPACE/build/ref/src/luajit" -joff test.lua -ffi -jit > /tmp/ref.out || true
+          node "$GITHUB_WORKSPACE/build/wasm-cli/luajit.cjs" test.lua > /tmp/wasm.out || true
+          grep -q 'passed,' /tmp/ref.out
+          diff -u <(grep -E 'passed,.*failed|to run just failing tests:' /tmp/ref.out) \
+                  <(grep -E 'passed,.*failed|to run just failing tests:' /tmp/wasm.out)

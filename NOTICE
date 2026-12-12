@@ -1,0 +1,18 @@
+luajit-wasm
+Copyright (C) 2026 Contributors.
+Licensed under the MIT License (see LICENSE).
+
+This project builds LuaJIT with a portable C interpreter for WebAssembly.
+It includes a portable C bytecode interpreter in src/lj_vm_c.c and a minimal
+target patch in patches/luajit-c-target.patch.
+
+Upstream component:
+  LuaJIT 2.1 (https://luajit.org/)
+  Copyright (C) 2005-2026 Mike Pall. All rights reserved.
+  Copyright (C) 1994-2008 Lua.org, PUC-Rio.
+  Licensed under the MIT License (see luajit/COPYRIGHT).
+  Pinned commit: b82d612fe6d4d9901e63cb9fb9d7ddd201b03180 (v2.1 branch)
+
+No third-party runtime dependencies with other licenses are included.
+Build tools (Emscripten, GCC/Clang, GNU Make) are used only at build time
+and are not shipped.
