@@ -1,13 +1,13 @@
 {
   "name": "luajit-wasm",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Portable C interpreter for LuaJIT 2.1 compiled to WebAssembly (MIT).",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "repository": {
     "type": "git",
-    "url": "https://github.com/jacul/luajit-wasm.git"
+    "url": "git+https://github.com/jacul/luajit-wasm.git"
   },
   "homepage": "https://github.com/jacul/luajit-wasm#readme",
   "bugs": {
